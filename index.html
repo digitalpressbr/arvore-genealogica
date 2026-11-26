@@ -2,134 +2,452 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Árvore Genealógica - Théo & Duda</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Árvore Genealógica · Théo &amp; Duda</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="Árvore Genealógica · Théo &amp; Duda">
+<meta property="og:description" content="Cinco gerações da família, dos tataravós até o Théo e a Duda.">
+<meta property="og:image" content="https://digitalpressbr.github.io/arvore-genealogica/arvore-capa.jpg">
+<meta name="theme-color" content="#FBF4E2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-<script src="https://balkan.app/js/familytree.js"></script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..800;1,9..144,500..800&family=Karla:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
+:root {
+  --papel: #FBF4E2;
+  --tinta: #3A2816;
+  --casca: #6B4526;
+  --casca-clara: #8E6238;
+  --creme: #FFFBEE;
+}
 * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { width: 100%; height: 100%; overflow: hidden; font-family: 'Nunito', sans-serif; }
-body { background: #F3F4F6; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: var(--papel); }
+body { font-family: 'Karla', sans-serif; color: var(--tinta); }
 
-#header {
-  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
-  padding: 10px 16px; text-align: center;
-  background: white; box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+#arvore {
+  position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh;
+  display: block; overflow: visible; touch-action: none; cursor: grab;
+  user-select: none; -webkit-user-select: none;
 }
-#header h1 {
-  font-size: 20px; font-weight: 800; color: #78350F;
-  display: flex; align-items: center; justify-content: center; gap: 6px;
-}
-#header p {
-  font-size: 11px; color: #6B7280; margin-top: 2px; font-weight: 600;
-}
-#header .hint {
-  display: inline-block; margin-top: 4px; padding: 3px 10px;
-  background: #FEF3C7; color: #92400E; border-radius: 10px;
-  font-size: 10px; font-weight: 700;
-}
+#arvore.arrastando { cursor: grabbing; }
 
-#tree { width: 100%; height: 100vh; padding-top: 72px; background: #F3F4F6; }
+/* ---------- letras dentro do desenho ---------- */
+.nome   { font-family: 'Fraunces', serif; font-weight: 640; fill: var(--tinta); text-anchor: middle; font-variation-settings: 'opsz' 40; }
+.papel  { font-family: 'Karla', sans-serif; font-weight: 800; text-anchor: middle; letter-spacing: 2.4px; text-transform: uppercase; }
+.incerto .nome { font-style: italic; font-weight: 500; fill: #7A6650; }
+.titulo-olho { font-family: 'Karla', sans-serif; font-weight: 800; letter-spacing: 9px; fill: #8E6238; }
+.titulo-nome { font-family: 'Fraunces', serif; font-style: italic; font-weight: 720; fill: var(--tinta); font-variation-settings: 'opsz' 144; }
+.titulo-sub  { font-family: 'Karla', sans-serif; font-weight: 500; fill: #6A5540; }
+.legenda-t   { font-family: 'Karla', sans-serif; font-weight: 800; letter-spacing: 6px; fill: #8E6238; }
+.legenda     { font-family: 'Karla', sans-serif; font-weight: 500; fill: #4E3B26; }
+.legenda b, .forte { font-weight: 800; }
 
-.bft-text { font-family: 'Nunito', sans-serif !important; }
+/* ---------- cartões ---------- */
+.cartao { cursor: pointer; transition: opacity .35s ease; }
+.cartao .fundo { fill: var(--creme); stroke: #C9B48A; stroke-width: 2.2; transition: stroke .25s, stroke-width .25s; }
+.cartao .sombra { fill: #3A2816; opacity: .26; }
+.cartao.incerto .fundo { fill: #FFFBEE; fill-opacity: .72; stroke-dasharray: 9 7; }
+.cartao.crianca .fundo { fill: #FFF3C9; stroke: #B7812C; stroke-width: 4; }
+.cartao.crianca .nome { font-weight: 760; font-variation-settings: 'opsz' 144; }
+.galho { fill: none; stroke: var(--casca); stroke-linecap: round; transition: opacity .35s ease, stroke .25s; }
+.galho-luz { fill: none; stroke: var(--casca-clara); stroke-linecap: round; opacity: .55; pointer-events: none; transition: opacity .35s ease; }
 
-@media (max-width: 600px) {
-  #header h1 { font-size: 17px; }
-  #header p { font-size: 10px; }
+/* destaque da linhagem ao tocar em alguém */
+.foco .cartao:not(.aceso) { opacity: .28; }
+.foco .galho:not(.aceso), .foco .galho-luz:not(.aceso) { opacity: .18; }
+.foco .galho.aceso { stroke: #4A2D14; }
+.foco .cartao.aceso .fundo { stroke: #B7812C; stroke-width: 4.5; }
+
+/* ---------- entrada ---------- */
+@keyframes brotar { from { opacity: 0; transform: translateY(14px) scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes crescer { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes clarear { from { opacity: 0; } to { opacity: 1; } }
+.copa   { animation: clarear 1.1s ease both; }
+.galho  { stroke-dasharray: 1; animation: crescer .9s cubic-bezier(.5,.1,.2,1) both; }
+.galho-luz { animation: clarear .6s ease both; animation-delay: 1.9s; }
+.cartao { transform-box: fill-box; transform-origin: center; animation: brotar .55s cubic-bezier(.2,.9,.3,1.2) both; }
+.assentada .copa, .assentada .galho, .assentada .galho-luz, .assentada .cartao { animation: none; }
+.poster *, .poster *::before { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* ---------- controles ---------- */
+.ui { position: fixed; z-index: 10; }
+.poster .ui { display: none !important; }
+.botoes { right: max(14px, env(safe-area-inset-right)); top: max(14px, env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 8px; }
+.botoes button, .baixar {
+  font-family: 'Karla', sans-serif; font-weight: 800; color: var(--tinta);
+  background: #FFFBEEee; border: 2px solid #C9B48A; border-radius: 14px;
+  box-shadow: 0 4px 0 #3a281626; cursor: pointer; text-decoration: none;
 }
+.botoes button { width: 46px; height: 46px; font-size: 24px; line-height: 1; display: grid; place-items: center; }
+.botoes button:active, .baixar:active { transform: translateY(3px); box-shadow: 0 1px 0 #3a281626; }
+.botoes svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.baixar { right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); padding: 11px 16px; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+.baixar svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.dica {
+  left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+  background: #3A2816; color: #FBF4E2; font-weight: 700; font-size: 13px; padding: 8px 14px; border-radius: 999px;
+  white-space: nowrap; transition: opacity .5s ease; pointer-events: none;
+}
+.dica.some { opacity: 0; }
+.fala {
+  left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translate(-50%, 20px);
+  width: max-content; max-width: min(92vw, 560px); background: #FFFBEE; border: 2px solid #B7812C; border-radius: 16px;
+  padding: 12px 18px; font-size: 16px; line-height: 1.35; text-align: center; box-shadow: 0 5px 0 #3a281626;
+  opacity: 0; pointer-events: none; transition: opacity .3s ease, transform .3s ease;
+}
+.fala.aberta { opacity: 1; transform: translate(-50%, 0); }
+.fala strong { font-family: 'Fraunces', serif; font-weight: 700; font-size: 18px; }
+@media (max-width: 640px) { .baixar span { display: none; } .baixar { padding: 12px; } .fala { bottom: 76px; } .dica { font-size: 12px; line-height: 1.3; padding: 8px 14px; bottom: 16px; left: 14px; right: 76px; transform: none; white-space: normal; text-align: center; border-radius: 16px; } }
 </style>
 </head>
 <body>
 
-<div id="header">
-  <h1>🌳 Árvore Genealógica · Théo &amp; Duda</h1>
-  <p>5 gerações · 30 pessoas</p>
-  <span class="hint">👆 Arraste para mover · Pinça para zoom</span>
+<svg id="arvore" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2640 2640" preserveAspectRatio="xMidYMid meet" role="img"
+     aria-label="Árvore genealógica do Théo e da Duda, com cinco gerações"></svg>
+
+<div class="ui dica" id="dica">Arraste para mover · pinça para aproximar · toque em um nome</div>
+
+<div class="ui botoes">
+  <button id="mais" aria-label="Aproximar">+</button>
+  <button id="menos" aria-label="Afastar">−</button>
+  <button id="tudo" aria-label="Ver a árvore inteira"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 </div>
 
-<div id="tree"></div>
+<a class="ui baixar" href="arvore.png" download="Arvore genealogica - Theo e Duda.png">
+  <svg viewBox="0 0 24 24"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg><span>Baixar a imagem</span>
+</a>
+
+<div class="ui fala" id="fala" aria-live="polite"></div>
 
 <script>
-// Family data - oldest ancestors first, going down to Théo and Duda
-var nodes = [
-  // ===== GEN 4: TATARAVÓS (top) =====
-  { id: 'limiro', name: 'Limiro Ferreira Lopes', gen: 'Tataravô', gender: 'male', pids: ['mariana'] },
-  { id: 'mariana', name: 'Mariana', gen: 'Tataravó', gender: 'female', pids: ['limiro'] },
-  { id: 'jose_rosa', name: 'José Rosa', gen: 'Tataravô', gender: 'male', pids: ['diolina'] },
-  { id: 'diolina', name: 'Diolina dos Reis', gen: 'Tataravó', gender: 'female', pids: ['jose_rosa'] },
-  { id: 'jose_augusto', name: 'José Augusto Gonçalves', gen: 'Tataravô', gender: 'male', pids: ['dagmar'] },
-  { id: 'dagmar', name: 'Dagmar do Nascimento', gen: 'Tataravó', gender: 'female', pids: ['jose_augusto'] },
-  { id: 'artur', name: 'Artur Proto Arantes', gen: 'Tataravô', gender: 'male', pids: ['ambrosina'] },
-  { id: 'ambrosina', name: 'Ambrosina Pereira Arantes', gen: 'Tataravó', gender: 'female', pids: ['artur'] },
-  { id: 'oscar', name: 'Oscar Luís de Mendonça', gen: 'Tataravô', gender: 'male', pids: ['cornelia'] },
-  { id: 'cornelia', name: 'Cornélia Rosa Arantes', gen: 'Tataravó', gender: 'female', pids: ['oscar'] },
-  { id: 'androgino', name: 'Andrógino G. de Carvalho', gen: 'Tataravô', gender: 'male', pids: ['olimpia_carmo'] },
-  { id: 'olimpia_carmo', name: 'Olímpia do Carmo', gen: 'Tataravó', gender: 'female', pids: ['androgino'] },
-  { id: 'sebastiao', name: 'Sebastião R. da Cunha', gen: 'Tataravô', gender: 'male', pids: ['olimpia_cruz'] },
-  { id: 'olimpia_cruz', name: 'Olímpia Batista da Cruz', gen: 'Tataravó', gender: 'female', pids: ['sebastiao'] },
-
-  // ===== GEN 3: BISAVÓS =====
-  { id: 'euripides', name: 'Eurípides Ferreira Lopes', gen: 'Bisavô', gender: 'male', pids: ['porcena'], fid: 'limiro', mid: 'mariana' },
-  { id: 'porcena', name: 'Porcena Diolina dos Reis', gen: 'Bisavó', gender: 'female', pids: ['euripides'], fid: 'jose_rosa', mid: 'diolina' },
-  { id: 'desconhecido', name: 'Desconhecido', gen: 'Bisavô', gender: 'male', pids: ['maria_rosario'] },
-  { id: 'maria_rosario', name: 'Maria do Rosário do Nascimento', gen: 'Bisavó', gender: 'female', pids: ['desconhecido'], fid: 'jose_augusto', mid: 'dagmar' },
-  { id: 'joao_proto', name: 'João Proto Pereira', gen: 'Bisavô', gender: 'male', pids: ['edsonina'], fid: 'artur', mid: 'ambrosina' },
-  { id: 'edsonina', name: 'Edsonina Luiza Pereira', gen: 'Bisavó', gender: 'female', pids: ['joao_proto'], fid: 'oscar', mid: 'cornelia' },
-  { id: 'alaor', name: 'Alaor Gabriel de Carvalho', gen: 'Bisavô', gender: 'male', pids: ['neuza'], fid: 'androgino', mid: 'olimpia_carmo' },
-  { id: 'neuza', name: 'Neuza Rodrigues de Carvalho', gen: 'Bisavó', gender: 'female', pids: ['alaor'], fid: 'sebastiao', mid: 'olimpia_cruz' },
-
-  // ===== GEN 2: AVÓS =====
-  { id: 'sueli', name: 'Sueli', gen: 'Avô Paterno', gender: 'male', pids: ['deila'], fid: 'euripides', mid: 'porcena' },
-  { id: 'deila', name: 'Deila', gen: 'Avó Paterna', gender: 'female', pids: ['sueli'], fid: 'desconhecido', mid: 'maria_rosario' },
-  { id: 'joao_batista', name: 'João Batista Luiz Pereira', gen: 'Avô Materno', gender: 'male', pids: ['giceli'], fid: 'joao_proto', mid: 'edsonina' },
-  { id: 'giceli', name: 'Giceli', gen: 'Avó Materna', gender: 'female', pids: ['joao_batista'], fid: 'alaor', mid: 'neuza' },
-
-  // ===== GEN 1: PAIS =====
-  { id: 'rodrigo', name: 'Rodrigo', gen: 'Papai', gender: 'male', pids: ['isabela'], fid: 'sueli', mid: 'deila' },
-  { id: 'isabela', name: 'Isabela', gen: 'Mamãe', gender: 'female', pids: ['rodrigo'], fid: 'joao_batista', mid: 'giceli' },
-
-  // ===== GEN 0: FILHOS =====
-  { id: 'theo', name: 'Théo', gen: '⭐ Filho', gender: 'male', fid: 'rodrigo', mid: 'isabela' },
-  { id: 'duda', name: 'Duda', gen: '⭐ Filha', gender: 'female', fid: 'rodrigo', mid: 'isabela' }
+/* ======================================================================
+   Família — cada pessoa aponta para o pai e a mãe.
+   Para incluir alguém, basta acrescentar a linha e ligar pai/mae.
+   ====================================================================== */
+const PESSOAS = [
+  // tataravós
+  { id: 'limiro',        nome: 'Limiro Ferreira Lopes',        sexo: 'm' },
+  { id: 'mariana',       nome: 'Mariana',                      sexo: 'f' },
+  { id: 'jose_rosa',     nome: 'José Rosa',                    sexo: 'm' },
+  { id: 'diolina',       nome: 'Diolina dos Reis',             sexo: 'f' },
+  { id: 'jose_augusto',  nome: 'José Augusto Gonçalves',       sexo: 'm' },
+  { id: 'dagmar',        nome: 'Dagmar do Nascimento',         sexo: 'f' },
+  { id: 'artur',         nome: 'Artur Proto Arantes',          sexo: 'm' },
+  { id: 'ambrosina',     nome: 'Ambrosina Pereira Arantes',    sexo: 'f' },
+  { id: 'oscar',         nome: 'Oscar Luís de Mendonça',       sexo: 'm' },
+  { id: 'cornelia',      nome: 'Cornélia Rosa Arantes',        sexo: 'f' },
+  { id: 'androgino',     nome: 'Andrógino G. de Carvalho',     sexo: 'm' },
+  { id: 'olimpia_carmo', nome: 'Olímpia do Carmo',             sexo: 'f' },
+  { id: 'sebastiao',     nome: 'Sebastião R. da Cunha',        sexo: 'm' },
+  { id: 'olimpia_cruz',  nome: 'Olímpia Batista da Cruz',      sexo: 'f' },
+  // bisavós
+  { id: 'euripides',     nome: 'Eurípides Ferreira Lopes',     sexo: 'm', pai: 'limiro',       mae: 'mariana' },
+  { id: 'porcena',       nome: 'Porcena Diolina dos Reis',     sexo: 'f', pai: 'jose_rosa',    mae: 'diolina' },
+  { id: 'desconhecido',  nome: 'Não identificado',             sexo: 'm', incerto: true },
+  { id: 'maria_rosario', nome: 'Maria do Rosário do Nascimento', sexo: 'f', pai: 'jose_augusto', mae: 'dagmar' },
+  { id: 'joao_proto',    nome: 'João Proto Pereira',           sexo: 'm', pai: 'artur',        mae: 'ambrosina' },
+  { id: 'edsonina',      nome: 'Edsonina Luiza Pereira',       sexo: 'f', pai: 'oscar',        mae: 'cornelia' },
+  { id: 'alaor',         nome: 'Alaor Gabriel de Carvalho',    sexo: 'm', pai: 'androgino',    mae: 'olimpia_carmo' },
+  { id: 'neuza',         nome: 'Neuza Rodrigues de Carvalho',  sexo: 'f', pai: 'sebastiao',    mae: 'olimpia_cruz' },
+  // avós
+  { id: 'sueli',         nome: 'Sueli',                        sexo: 'm', pai: 'euripides',    mae: 'porcena' },
+  { id: 'deila',         nome: 'Deila',                        sexo: 'f', pai: 'desconhecido', mae: 'maria_rosario' },
+  { id: 'joao_batista',  nome: 'João Batista Luiz Pereira',    sexo: 'm', pai: 'joao_proto',   mae: 'edsonina' },
+  { id: 'giceli',        nome: 'Giceli',                       sexo: 'f', pai: 'alaor',        mae: 'neuza' },
+  // pais
+  { id: 'rodrigo',       nome: 'Rodrigo',                      sexo: 'm', pai: 'sueli',        mae: 'deila' },
+  { id: 'isabela',       nome: 'Isabela',                      sexo: 'f', pai: 'joao_batista', mae: 'giceli' },
 ];
+const CRIANCAS = [ { id: 'theo', nome: 'Théo' }, { id: 'duda', nome: 'Duda' } ];
+const PAI = 'rodrigo', MAE = 'isabela';
 
-var family = new FamilyTree(document.getElementById('tree'), {
-  template: 'hugo',
-  mode: 'light',
-  mouseScrool: FamilyTree.action.zoom,
-  nodeMouseClick: FamilyTree.action.details,
-  enableSearch: true,
-  nodeBinding: {
-    field_0: 'name',
-    field_1: 'gen'
-  },
-  nodes: nodes,
-  toolbar: {
-    layout: false,
-    zoom: true,
-    fit: true,
-    expandAll: true,
-    fullScreen: true
-  },
-  connectors: {
-    type: 'step',
-    color: '#6B7280',
-    'stroke-width': 2
-  },
-  padding: 40,
-  levelSeparation: 100,
-  siblingSeparation: 30,
-  subtreeSeparation: 50
+/* ---------- medidas do desenho ---------- */
+const W = 2640, H = 2640, CX = 1320, CY = 1300;
+const BY = CY + 1245;                             // pé do tronco
+const RAIO  = [0, 228, 462, 730, 1006];          // distância de cada geração ao centro da copa
+const INICIO = 210, ABERTURA = 240;              // a copa abre 240°, como uma árvore de verdade
+const PAPEL = {
+  1: { m: 'Papai',    f: 'Mamãe',    cor: '#B4532A', w: 252, fonte: 40, rot: 18 },
+  2: { m: 'Vovô',     f: 'Vovó',     cor: '#9A6A12', w: 264, fonte: 32, rot: 16.5 },
+  3: { m: 'Bisavô',   f: 'Bisavó',   cor: '#3D7848', w: 252, fonte: 27, rot: 15.5 },
+  4: { m: 'Tataravô', f: 'Tataravó', cor: '#2A6B78', w: 234, fonte: 25, rot: 15 },
+};
+const LARGURA_GALHO = { 1: 58, 2: 34, 3: 19, 4: 10 };
+
+const NS = 'http://www.w3.org/2000/svg';
+const svg = document.getElementById('arvore');
+const POSTER = /[?&]poster\b/.test(location.search);
+if (POSTER) document.documentElement.classList.add('poster');
+
+function el(tag, attrs, pai) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (pai) pai.appendChild(e);
+  return e;
+}
+function texto(pai, x, y, classe, tamanho, conteudo, extra) {
+  const t = el('text', Object.assign({ x, y, class: classe, 'font-size': tamanho }, extra || {}), pai);
+  t.textContent = conteudo;
+  return t;
+}
+// sorteio com semente fixa: a folhagem sai igual toda vez
+let semente = 20261126;
+function sorte() { semente = (semente * 1664525 + 1013904223) % 4294967296; return semente / 4294967296; }
+
+/* ---------- lugar de cada pessoa na copa ---------- */
+const MAPA = Object.fromEntries(PESSOAS.map(p => [p.id, p]));
+const LUGAR = {};          // id -> { g, i, a, x, y }
+const DESCENDE = {};       // id -> id do filho que liga a pessoa às crianças
+function angulo(g, i) { return (INICIO - (i + 0.5) * ABERTURA / (2 ** g)) * Math.PI / 180; }
+function ponto(g, i) { const a = angulo(g, i); return { g, i, a, x: CX + RAIO[g] * Math.cos(a), y: CY - RAIO[g] * Math.sin(a) }; }
+function plantar(id, g, i, filho) {
+  const p = MAPA[id]; if (!p) return;
+  LUGAR[id] = ponto(g, i);
+  if (filho) DESCENDE[id] = filho;
+  if (p.pai) plantar(p.pai, g + 1, 2 * i, id);
+  if (p.mae) plantar(p.mae, g + 1, 2 * i + 1, id);
+}
+plantar(PAI, 1, 0, null);
+plantar(MAE, 1, 1, null);
+
+/* ---------- fundo e chão ---------- */
+const defs = el('defs', {}, svg);
+const grad = el('radialGradient', { id: 'ceu', gradientUnits: 'userSpaceOnUse', cx: CX, cy: CY, r: 1900 }, defs);
+el('stop', { offset: '0', 'stop-color': '#FFFAEC' }, grad);
+el('stop', { offset: '1', 'stop-color': '#F4E8CC' }, grad);
+el('rect', { x: -4000, y: -4000, width: W + 8000, height: H + 8000, fill: '#F4E8CC' }, svg);
+el('rect', { x: -4000, y: -4000, width: W + 8000, height: H + 8000, fill: 'url(#ceu)' }, svg);
+
+const chao = el('g', {}, svg);
+el('ellipse', { cx: CX, cy: CY + 1420, rx: 5200, ry: 262, fill: '#C3D39A' }, chao);
+el('ellipse', { cx: CX - 260, cy: CY + 1482, rx: 5200, ry: 262, fill: '#AFC482' }, chao);
+el('rect', { x: -4000, y: CY + 1482, width: W + 8000, height: 6000, fill: '#AFC482' }, chao);
+for (let k = 0; k < 46; k++) {                       // tufos de grama
+  const x = 60 + sorte() * (W - 120), y = CY + 1218 + sorte() * 108, s = 13 + sorte() * 13;
+  if (Math.abs(x - CX) < 250 && y < BY + 40) continue;
+  el('path', { d: `M${x - s} ${y} q${s * .3} ${-s * 1.5} ${s * .55} ${-s * .2} q${s * .3} ${-s * 1.9} ${s * .5} ${-s * .1} q${s * .5} ${-s * 1.2} ${s * .65} ${s * .3}`,
+               fill: 'none', stroke: '#7FA35C', 'stroke-width': 4, 'stroke-linecap': 'round', opacity: .8 }, chao);
+}
+
+/* ---------- copa (folhagem em camadas) ---------- */
+const copa = el('g', { class: 'copa' }, svg);
+const camadas = [el('g', {}, copa), el('g', {}, copa), el('g', {}, copa), el('g', {}, copa)];
+const CORES_COPA = ['#5E9457', '#7DAE69', '#98C47C', '#B9D997'];
+const tufos = [];
+[[0, 1], [235, 6], [455, 11], [660, 16], [850, 21], [1010, 27], [1098, 31]].forEach(([r, n]) => {
+  for (let k = 0; k < n; k++) {
+    const folga = r > 1050 ? -3 : 2;
+    const a = (INICIO + folga - (n === 1 ? .5 : k / (n - 1)) * (ABERTURA + 2 * folga)) * Math.PI / 180;
+    const rr = r + (sorte() - .5) * 46;
+    tufos.push({ x: CX + rr * Math.cos(a), y: CY - rr * Math.sin(a), r: r > 1050 ? 104 + sorte() * 30 : r > 900 ? 124 + sorte() * 36 : 166 + sorte() * 46 });
+  }
+});
+tufos.forEach(t => {
+  el('circle', { cx: t.x, cy: t.y + 12, r: t.r + 16, fill: CORES_COPA[0] }, camadas[0]);
+  el('circle', { cx: t.x, cy: t.y, r: t.r, fill: CORES_COPA[1] }, camadas[1]);
+  if (sorte() < .8) el('circle', { cx: t.x - t.r * .18, cy: t.y - t.r * .22, r: t.r * .66, fill: CORES_COPA[2] }, camadas[2]);
+  if (sorte() < .42) el('circle', { cx: t.x - t.r * .3, cy: t.y - t.r * .38, r: t.r * .3, fill: CORES_COPA[3], opacity: .85 }, camadas[3]);
 });
 
-family.on('init', function() {
-  // Center on Théo and Duda after initial render
-  setTimeout(function() {
-    family.center('theo');
-  }, 300);
+/* ---------- tronco ---------- */
+const lenho = el('g', {}, svg);
+el('path', { d: `M${CX - 62} ${CY + 20} C${CX - 74} ${CY + 450} ${CX - 86} ${CY + 900} ${CX - 214} ${BY}
+                 Q${CX - 110} ${BY - 28} ${CX - 60} ${BY + 6} Q${CX} ${BY - 34} ${CX + 60} ${BY + 6} Q${CX + 110} ${BY - 28} ${CX + 214} ${BY}
+                 C${CX + 86} ${CY + 900} ${CX + 74} ${CY + 450} ${CX + 62} ${CY + 20} Z`, fill: '#6B4526' }, lenho);
+[[-30, .5], [8, .38], [36, .3]].forEach(([dx, op]) =>
+  el('path', { d: `M${CX + dx} ${CY + 150} C${CX + dx * 1.2} ${CY + 450} ${CX + dx * 1.3} ${CY + 800} ${CX + dx * 2.2} ${BY - 66}`,
+               fill: 'none', stroke: '#8E6238', 'stroke-width': 7, 'stroke-linecap': 'round', opacity: op }, lenho));
+[-205, -120, -30, 70, 150, 215].forEach((dx, k) => {   // grama na frente do pé do tronco
+  const x = CX + dx, y = BY + 14 + (k % 2) * 8, s = 17;
+  el('path', { d: `M${x - s} ${y} q${s * .3} ${-s * 1.5} ${s * .55} ${-s * .2} q${s * .3} ${-s * 1.9} ${s * .5} ${-s * .1} q${s * .5} ${-s * 1.2} ${s * .65} ${s * .3}`,
+               fill: 'none', stroke: '#7FA35C', 'stroke-width': 4.5, 'stroke-linecap': 'round' }, lenho);
 });
+
+/* ---------- galhos ---------- */
+const galhos = el('g', {}, svg);
+const GALHO_DE = {};       // id do ancestral -> elementos do galho que chega nele
+function galho(p0, p1, g, id) {
+  const d = Math.hypot(p1.x - p0.x, p1.y - p0.y);
+  const u0 = p0.centro ? { x: 0, y: -1 } : { x: Math.cos(p0.a), y: -Math.sin(p0.a) };
+  const u1 = { x: Math.cos(p1.a), y: -Math.sin(p1.a) };
+  const c1 = { x: p0.x + u0.x * d * .46, y: p0.y + u0.y * d * .46 };
+  const c2 = { x: p1.x - u1.x * d * .40, y: p1.y - u1.y * d * .40 };
+  const caminho = `M${p0.x.toFixed(1)} ${p0.y.toFixed(1)} C${c1.x.toFixed(1)} ${c1.y.toFixed(1)} ${c2.x.toFixed(1)} ${c2.y.toFixed(1)} ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
+  const atraso = (.25 + (g - 1) * .42).toFixed(2) + 's';
+  const a = el('path', { d: caminho, class: 'galho', 'stroke-width': LARGURA_GALHO[g], pathLength: 1, style: `animation-delay:${atraso}` }, galhos);
+  const b = el('path', { d: caminho, class: 'galho-luz', 'stroke-width': Math.max(2, LARGURA_GALHO[g] * .22),
+                         transform: `translate(${-LARGURA_GALHO[g] * .2} ${-LARGURA_GALHO[g] * .2})` }, galhos);
+  GALHO_DE[id] = [a, b];
+}
+const CENTRO = { x: CX, y: CY + 60, centro: true };
+const ordem = Object.keys(LUGAR).sort((a, b) => LUGAR[a].g - LUGAR[b].g);
+ordem.forEach(id => { const L = LUGAR[id]; galho(DESCENDE[id] ? LUGAR[DESCENDE[id]] : CENTRO, L, L.g, id); });
+
+/* ---------- cartões ---------- */
+const cartoes = el('g', {}, svg);
+const CARTAO_DE = {};
+const PREPOSICAO = /^(de|da|do|dos|das|e)$/i;
+function quebrar(nome, maximo) {
+  if (nome.length <= maximo) return [nome];
+  const p = nome.split(' ');
+  let melhor = null;
+  for (let k = 1; k < p.length; k++) {
+    const a = p.slice(0, k).join(' '), b = p.slice(k).join(' ');
+    let custo = Math.max(a.length, b.length) + (PREPOSICAO.test(p[k - 1]) ? 6 : 0);
+    if (!melhor || custo < melhor.custo) melhor = { custo, linhas: [a, b] };
+  }
+  if (melhor && Math.max(...melhor.linhas.map(s => s.length)) <= maximo * 1.22) return melhor.linhas;
+  const linhas = ['']; // três linhas, quando o nome é comprido demais
+  p.forEach(w => {
+    const u = linhas.length - 1, junto = (linhas[u] + ' ' + w).trim();
+    if (junto.length <= maximo || !linhas[u] || PREPOSICAO.test(linhas[u].split(' ').pop())) linhas[u] = junto; else linhas.push(w);
+  });
+  return linhas;
+}
+function cartao(id, x, y, cfg) {
+  const { w, fonte, rotulo, cor, nome, classes, atraso, rot } = cfg;
+  const linhas = quebrar(nome, Math.floor((w - 34) / (fonte * .52)));
+  const passo = fonte * 1.1, topoTexto = rotulo ? 15 + rot + 7 : 16;
+  const h = topoTexto + linhas.length * passo + 13;
+  const g = el('g', { class: 'cartao ' + (classes || ''), 'data-id': id, style: `animation-delay:${atraso}s` }, cartoes);
+  const raio = Math.min(22, h * .28);
+  el('rect', { class: 'sombra', x: x - w / 2 + 3, y: y - h / 2 + 7, width: w, height: h, rx: raio }, g);
+  el('rect', { class: 'fundo', x: x - w / 2, y: y - h / 2, width: w, height: h, rx: raio }, g);
+  if (rotulo) texto(g, x, y - h / 2 + 15 + rot * .82, 'papel', rot, rotulo, { fill: cor });
+  linhas.forEach((l, k) => { const t = texto(g, x, y - h / 2 + topoTexto + fonte * .84 + k * passo, 'nome', fonte, l); t.dataset.cabe = w - 30; });
+  CARTAO_DE[id] = g;
+  return g;
+}
+ordem.forEach(id => {
+  const p = MAPA[id], L = LUGAR[id], c = PAPEL[L.g];
+  cartao(id, L.x, L.y, { w: c.w, fonte: p.incerto ? c.fonte * .9 : c.fonte, rot: c.rot, rotulo: c[p.sexo], cor: c.cor,
+                         nome: p.nome, classes: p.incerto ? 'incerto' : '', atraso: (.75 + (L.g - 1) * .42 + sorte() * .22).toFixed(2) });
+});
+
+// as crianças, no pé do tronco
+const YC = CY + 972;
+CRIANCAS.forEach((c, k) => {
+  const x = CX + (k ? 182 : -182);
+  const g = cartao(c.id, x, YC, { w: 318, fonte: 62, rot: 0, rotulo: '', nome: c.nome, classes: 'crianca', atraso: .1 + k * .12 });
+  const s = 17, ex = x - 159 + 40, ey = YC + 1;      // estrelinha
+  let estrela = '';
+  for (let j = 0; j < 10; j++) { const r = j % 2 ? s * .45 : s, a = -Math.PI / 2 + j * Math.PI / 5; estrela += (j ? 'L' : 'M') + (ex + r * Math.cos(a)).toFixed(1) + ' ' + (ey + r * Math.sin(a)).toFixed(1); }
+  el('path', { d: estrela + 'Z', fill: '#E0A526', stroke: '#B7812C', 'stroke-width': 1.5 }, g);
+});
+
+/* ---------- título e legenda ---------- */
+const letreiro = el('g', {}, svg);
+texto(letreiro, 112, CY + 822, 'titulo-olho', 30, 'ÁRVORE GENEALÓGICA');
+texto(letreiro, 104, CY + 958, 'titulo-nome', 124, 'Théo & Duda');
+texto(letreiro, 112, CY + 1022, 'titulo-sub', 31, 'Cinco gerações, dos tataravós até eles.');
+
+const lx = CX + 470;
+texto(letreiro, lx, CY + 822, 'legenda-t', 26, 'COMO LER');
+[ ['Cada galho sobe até o ', 'pai', ' e a ', 'mãe', ' de alguém.'],
+  ['Galhos da esquerda: família do ', 'papai', '.'],
+  ['Galhos da direita: família da ', 'mamãe', '.'] ].forEach((partes, k) => {
+  const t = el('text', { x: lx, y: CY + 880 + k * 46, class: 'legenda', 'font-size': 31 }, letreiro);
+  partes.forEach((s, j) => { const sp = el('tspan', j % 2 ? { class: 'forte' } : {}, t); sp.textContent = s; });
+});
+[4, 3, 2, 1].forEach((g, k) => {
+  const x = lx + [0, 190, 356, 492][k], y = CY + 1036;
+  el('circle', { cx: x + 9, cy: y - 9, r: 9, fill: PAPEL[g].cor }, letreiro);
+  texto(letreiro, x + 27, y, 'legenda', 25, ['', 'Pais', 'Avós', 'Bisavós', 'Tataravós'][g], { 'font-weight': 700 });
+});
+
+/* ---------- letra que não coube, encolhe ---------- */
+function ajustar() {
+  svg.querySelectorAll('text.nome').forEach(t => {
+    const cabe = +t.dataset.cabe, tem = t.getComputedTextLength();
+    if (tem > cabe) t.setAttribute('font-size', (parseFloat(t.getAttribute('font-size')) * cabe / tem).toFixed(2));
+  });
+  document.documentElement.dataset.pronto = '1';
+}
+(document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(ajustar);
+
+/* ======================================================================
+   Mover, aproximar e destacar a linhagem
+   ====================================================================== */
+let vb = { x: 0, y: 0, w: W, h: H };
+const aplicar = () => svg.setAttribute('viewBox', `${vb.x.toFixed(1)} ${vb.y.toFixed(1)} ${vb.w.toFixed(1)} ${vb.h.toFixed(1)}`);
+function paraDesenho(cx, cy) { const m = svg.getScreenCTM().inverse(); return { x: m.a * cx + m.e, y: m.d * cy + m.f }; }
+function aproximar(cx, cy, fator) {
+  const p = paraDesenho(cx, cy), nw = Math.min(W * 1.5, Math.max(280, vb.w * fator)), k = nw / vb.w;
+  vb = { x: p.x - (p.x - vb.x) * k, y: p.y - (p.y - vb.y) * k, w: nw, h: vb.h * k };
+  aplicar();
+}
+function animarAte(alvo) {
+  const de = Object.assign({}, vb), t0 = performance.now();
+  (function passo(t) {
+    const q = Math.min(1, (t - t0) / 380), e = 1 - Math.pow(1 - q, 3);
+    vb = { x: de.x + (alvo.x - de.x) * e, y: de.y + (alvo.y - de.y) * e, w: de.w + (alvo.w - de.w) * e, h: de.h + (alvo.h - de.h) * e };
+    aplicar(); if (q < 1) requestAnimationFrame(passo);
+  })(t0);
+}
+const dedos = new Map(); let andou = 0, ultimaDist = 0;
+const dica = document.getElementById('dica');
+function esconderDica() { dica.classList.add('some'); }
+setTimeout(esconderDica, 7000);
+const assentar = () => svg.classList.add('assentada');   // fim da entrada: libera o destaque
+setTimeout(assentar, 3800);
+
+svg.addEventListener('pointerdown', e => { svg.setPointerCapture(e.pointerId); dedos.set(e.pointerId, { x: e.clientX, y: e.clientY }); andou = 0; ultimaDist = 0; svg.classList.add('arrastando'); });
+svg.addEventListener('pointermove', e => {
+  if (!dedos.has(e.pointerId)) return;
+  const antes = dedos.get(e.pointerId), escala = svg.getScreenCTM().a;
+  dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (dedos.size === 1) {
+    const dx = e.clientX - antes.x, dy = e.clientY - antes.y;
+    andou += Math.abs(dx) + Math.abs(dy);
+    vb.x -= dx / escala; vb.y -= dy / escala; aplicar();
+  } else if (dedos.size === 2) {
+    const [a, b] = [...dedos.values()], dist = Math.hypot(a.x - b.x, a.y - b.y);
+    if (ultimaDist) aproximar((a.x + b.x) / 2, (a.y + b.y) / 2, ultimaDist / dist);
+    ultimaDist = dist; andou += 20;
+  }
+  if (andou > 8) esconderDica();
+});
+function soltar(e) {
+  const eraToque = dedos.size === 1 && andou < 8;
+  dedos.delete(e.pointerId); ultimaDist = 0;
+  if (!dedos.size) svg.classList.remove('arrastando');
+  if (eraToque) { const alvo = document.elementFromPoint(e.clientX, e.clientY); destacar(alvo && alvo.closest ? alvo.closest('.cartao') : null); }
+}
+svg.addEventListener('pointerup', soltar);
+svg.addEventListener('pointercancel', e => { dedos.delete(e.pointerId); ultimaDist = 0; });
+svg.addEventListener('wheel', e => { e.preventDefault(); aproximar(e.clientX, e.clientY, e.deltaY > 0 ? 1.14 : 1 / 1.14); esconderDica(); }, { passive: false });
+const meio = () => [innerWidth / 2, innerHeight / 2];
+document.getElementById('mais').onclick = () => { const de = Object.assign({}, vb); aproximar(...meio(), .62); const alvo = vb; vb = de; animarAte(alvo); };
+document.getElementById('menos').onclick = () => { const de = Object.assign({}, vb); aproximar(...meio(), 1.6); const alvo = vb; vb = de; animarAte(alvo); };
+document.getElementById('tudo').onclick = () => animarAte({ x: 0, y: 0, w: W, h: H });
+
+const fala = document.getElementById('fala');
+const NOME_CRIANCAS = 'do Théo e da Duda';
+function destacar(cartaoEl) {
+  assentar(); esconderDica();
+  svg.querySelectorAll('.aceso').forEach(n => n.classList.remove('aceso'));
+  const id = cartaoEl && cartaoEl.dataset.id;
+  if (!id || svg.dataset.foco === id) { svg.classList.remove('foco'); delete svg.dataset.foco; fala.classList.remove('aberta'); return; }
+  svg.classList.add('foco'); svg.dataset.foco = id;
+  CRIANCAS.forEach(c => CARTAO_DE[c.id].classList.add('aceso'));
+  if (!LUGAR[id]) {                                  // tocou numa das crianças
+    [PAI, MAE].forEach(p => { CARTAO_DE[p].classList.add('aceso'); GALHO_DE[p].forEach(n => n.classList.add('aceso')); });
+    const c = CRIANCAS.find(c => c.id === id);
+    fala.innerHTML = `<strong>${c.nome}</strong><br>Filh${id === 'duda' ? 'a' : 'o'} do Rodrigo e da Isabela.`;
+    fala.classList.add('aberta'); return;
+  }
+  const caminho = []; for (let k = id; k; k = DESCENDE[k]) caminho.push(k);
+  caminho.forEach(k => { CARTAO_DE[k].classList.add('aceso'); GALHO_DE[k].forEach(n => n.classList.add('aceso')); });
+  const L = LUGAR[id], p = MAPA[id], papel = PAPEL[L.g][p.sexo];
+  const lado = L.i < (2 ** L.g) / 2 ? 'do papai' : 'da mamãe';
+  const via = caminho.slice(1).map(k => MAPA[k].nome.split(' ')[0]).join(' → ');
+  let frase = L.g === 1 ? `${papel} ${NOME_CRIANCAS}.` : `${papel} ${NOME_CRIANCAS}, pelo lado ${lado}.`;
+  if (p.incerto) frase = `${papel} ${NOME_CRIANCAS}, pelo lado ${lado}. O nome ainda não foi identificado.`;
+  fala.innerHTML = `<strong>${p.incerto ? papel : p.nome}</strong><br>${frase}${via && L.g > 2 ? `<br><small>${p.nome.split(' ')[0]} → ${via}</small>` : ''}`;
+  fala.classList.add('aberta');
+}
 </script>
-
 </body>
 </html>
